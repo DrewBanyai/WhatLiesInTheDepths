@@ -59,6 +59,7 @@ namespace WhatLiesInTheDepths.UI
         readonly List<float> _belowY = new List<float>();
         float _ledgerRoom = 64f, _extra;
         bool _measure = true;
+        float _measuredAt = -1f;           // the type size the columns were last measured at
         RectTransform _midRule;
         float _midRuleH;
 
@@ -277,9 +278,9 @@ namespace WhatLiesInTheDepths.UI
                 if (fillImg != null) fillImg.color = Theme.Get(sounded ? Tok.Teal : Tok.Iris);
             }
 
-            FillLedgerColumn(spentColumn, dv.spend, Tok.RoseD, Strings.T("ui.gauge.spent"));
+            SyncLedgerColumn(spentColumn, dv.spend, Tok.RoseD, Strings.T("ui.gauge.spent"));
             // Only what a dive actually brings: a resource not yet shown is not listed.
-            FillLedgerColumn(broughtColumn, GameState.I.Dream.DiveBring, Tok.TealD, Strings.T("ui.gauge.brought"));
+            SyncLedgerColumn(broughtColumn, GameState.I.Dream.DiveBring, Tok.TealD, Strings.T("ui.gauge.brought"));
 
             if (stepper != null) stepper.Set(dv.w, dv.cap);
 
@@ -520,6 +521,7 @@ namespace WhatLiesInTheDepths.UI
         {
             if (!_measure) return;
             _measure = false;
+            _measuredAt = Ursine.Text.TextScale.Amount;
             float need = Mathf.Max(ColumnHeight(spentColumn), ColumnHeight(broughtColumn));
             float extra = Mathf.Max(0f, Mathf.Ceil(need - _ledgerRoom));
             if (Mathf.Approximately(extra, _extra)) return;
@@ -555,6 +557,25 @@ namespace WhatLiesInTheDepths.UI
         {
             t = Mathf.Clamp01(t + Time.unscaledDeltaTime / Mathf.Max(0.001f, seconds));
             return Mathf.SmoothStep(0f, 1f, t);
+        }
+
+        /// <summary>Brings a column up to the dive's amounts. A refresh arrives on every change
+        /// the dream announces, so the lines are rewritten where they stand; the column is only
+        /// rebuilt when it has to list different resources, or stops or starts having any.</summary>
+        void SyncLedgerColumn(RectTransform col, List<Amount> amounts, Tok tone, string caption)
+        {
+            if (col == null || ledgerLinePrefab == null) return;
+            bool spent = col == spentColumn;
+            bool any = amounts != null && amounts.Count > 0;
+            if (col.gameObject.activeSelf != any || !LedgerLine.Matches(_lines, spent, amounts))
+            {
+                FillLedgerColumn(col, amounts, tone, caption);
+                return;
+            }
+            LedgerLine.Resync(_lines, spent, amounts, "");
+            foreach (var l in _lines) if (l.spent == spent) l.Paint();
+            // The same lines stand as tall as they did, unless the type they are set in has moved.
+            if (!Mathf.Approximately(_measuredAt, Ursine.Text.TextScale.Amount)) _measure = true;
         }
 
         void FillLedgerColumn(RectTransform col, List<Amount> amounts, Tok tone, string caption)

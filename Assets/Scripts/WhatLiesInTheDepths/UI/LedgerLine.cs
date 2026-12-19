@@ -80,6 +80,21 @@ namespace WhatLiesInTheDepths.UI
             return changed;
         }
 
+        /// <summary>Whether one column's lines are for exactly these resources, in this order.
+        /// When they are, <see cref="Resync"/> is enough. When they are not the column has to
+        /// be rebuilt, because a line's name and glyph are written only when it is made.</summary>
+        public static bool Matches(List<LedgerLine> lines, bool spent, List<Amount> amounts)
+        {
+            int i = 0, n = amounts != null ? amounts.Count : 0;
+            foreach (var l in lines)
+            {
+                if (l.spent != spent) continue;
+                if (i >= n || l.amount == null || l.amount.k != amounts[i].k) return false;
+                i++;
+            }
+            return i == n;
+        }
+
         /// <summary>How many lines sit in one column.</summary>
         public static int CountOf(List<LedgerLine> lines, bool spent)
         {

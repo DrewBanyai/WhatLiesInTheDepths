@@ -120,9 +120,11 @@ namespace WhatLiesInTheDepths.EditorTools
             screen.optionsPage = Nest("UI_Options", centerSurfaces, 0, 0);
             screen.exitQuestion = Nest("UI_ExitQuestion", centerSurfaces, 0, 0);
             screen.hardResetQuestion = Nest("UI_HardResetQuestion", centerSurfaces, 0, 0);
+            screen.dreamAgainQuestion = Nest("UI_DreamAgainQuestion", centerSurfaces, 0, 0);
             screen.optionsPage.SetActive(false);
             screen.exitQuestion.SetActive(false);
             screen.hardResetQuestion.SetActive(false);
+            screen.dreamAgainQuestion.SetActive(false);
 
             // The ending is not an overlay: it comes up on the ground the columns were
             // sitting on, and they fade to zero beneath it.

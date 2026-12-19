@@ -16,7 +16,39 @@ namespace Ursine.Economy
 
         /// <summary>Raised whenever anything in the ledger moves.</summary>
         public event Action Changed;
-        public void Dirty() => Changed?.Invoke();
+
+        int _batches;
+        bool _moved;
+
+        public void Dirty()
+        {
+            if (_batches > 0) { _moved = true; return; }
+            Changed?.Invoke();
+        }
+
+        /// <summary>Holds <see cref="Changed"/> back until the scope is disposed, then raises it
+        /// once if anything moved. For work that moves the ledger many times in one go, so
+        /// listeners look once, at the finished state, not at every step on the way there.</summary>
+        public Batch Batched()
+        {
+            _batches++;
+            return new Batch(this);
+        }
+
+        void EndBatch()
+        {
+            if (_batches == 0 || --_batches > 0 || !_moved) return;
+            _moved = false;
+            Changed?.Invoke();
+        }
+
+        /// <summary>One open <see cref="Batched"/> scope. Dispose it exactly once.</summary>
+        public struct Batch : IDisposable
+        {
+            readonly Ledger _ledger;
+            internal Batch(Ledger ledger) { _ledger = ledger; }
+            public void Dispose() => _ledger?.EndBatch();
+        }
 
         public Res Find(string id) => resources.FirstOrDefault(r => r.k == id);
 

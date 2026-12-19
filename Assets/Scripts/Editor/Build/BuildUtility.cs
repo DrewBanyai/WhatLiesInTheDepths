@@ -32,6 +32,7 @@ namespace WhatLiesInTheDepths.EditorTools
             Options();
             Question(QuestionView.Kind.Exit, "UI_ExitQuestion");
             Question(QuestionView.Kind.HardReset, "UI_HardResetQuestion");
+            Question(QuestionView.Kind.DreamAgain, "UI_DreamAgainQuestion");
             Ending();
         }
 
@@ -225,9 +226,19 @@ namespace WhatLiesInTheDepths.EditorTools
                                              Tok.IrisB, Tok.IrisD);
             y += 58f;
 
-            // --- Beginning again. The only rose ground in any menu, with the consequence
-            // written beside the button rather than hidden behind it.
+            // --- Beginning again. Dream again (New Game+) sits above Hard reset once unlocked.
             y = GroupHead(page, "BEGINNING AGAIN", y);
+            var ngBlock = Node("DreamAgainBlock", page, 0, y, PageW, 76f);
+            Img(ngBlock, SpriteFactory.Round(12), Tok.IrisL);
+            Img(Stretch(Node("Border", ngBlock)), SpriteFactory.Outline(12), Tok.IrisB);
+            Prose("Consequence", ngBlock, 16f, 16f, 340f, 48f,
+                  "Begin anew at three times the pace, keeping every mark you have earned.",
+                  13f, Tok.IrisD, 1.4f, TypeRole.SerifItalic);
+            var dreamAgain = OutlineButton("DreamAgain", ngBlock, 374f, 21f, 170f, 34f, "Dream again", 15.5f, 9,
+                                           Tok.IrisB, Tok.IrisD);
+            ngBlock.gameObject.SetActive(false);
+            y += 88f;
+
             var block = Node("HardResetBlock", page, 0, y, PageW, 76f);
             var blockImg = Img(block, SpriteFactory.Round(12), Tok.RoseT);
             Img(Stretch(Node("Border", block)), SpriteFactory.Outline(12), Tok.RoseB);
@@ -272,6 +283,8 @@ namespace WhatLiesInTheDepths.EditorTools
             view.importSave = importButton.button;
             view.importBorder = importButton.border;
             view.transferLine = transferLine;
+            view.dreamAgain = dreamAgain.button;
+            view.dreamAgainBlock = ngBlock.gameObject;
             view.hardReset = reset.button;
             view.hardResetBlock = blockImg;
 
@@ -513,8 +526,8 @@ namespace WhatLiesInTheDepths.EditorTools
 
             // Part two: the three answers, together, faded in as one.
             var choices = Stretch(Node("Choices", answers));
-            var hardReset = OutlineButton("HardReset", choices, ax - 340f, 40f, 200f, 46f, "Hard reset", 18f, 11,
-                                          Tok.RoseB, Tok.RoseD);
+            var hardReset = OutlineButton("HardReset", choices, ax - 340f, 40f, 200f, 46f, "Dream again", 18f, 11,
+                                          Tok.IrisB, Tok.IrisD);
             var cont = PrimaryButton("Continue", choices, ax - 126f, 40f, 252f, 46f, "Continue", 18f, 11);
             var exit = OutlineButton("Exit", choices, ax + 140f, 40f, 200f, 46f, "Exit", 18f, 11,
                                      Tok.Haze, Tok.Ink2);

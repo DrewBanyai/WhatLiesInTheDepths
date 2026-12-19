@@ -93,6 +93,7 @@ namespace WhatLiesInTheDepths.Data
             o["diveResumes"] = d.diveResumes;
             o["musterCostScale"] = d.musterCostScale;
             o["exodusAt"] = (double)d.ExodusAt;
+            o["dreamsCompleted"] = (double)d.dreamsCompleted;
 
             return MiniJson.Write(o);
         }
@@ -258,6 +259,7 @@ namespace WhatLiesInTheDepths.Data
             d.diveResumes = Bool(o["diveResumes"], false);
             d.musterCostScale = o.Has("musterCostScale") ? Num(o["musterCostScale"]) : 1.0;
             d.ExodusAt = o.Has("exodusAt") ? (int)Num(o["exodusAt"]) : -1;
+            d.dreamsCompleted = (int)Num(o["dreamsCompleted"]);
 
             // Works everything out again, and applies the upgrades.
             d.Restored();

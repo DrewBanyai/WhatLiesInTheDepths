@@ -87,14 +87,14 @@ namespace WhatLiesInTheDepths.UI
             }
             if (title != null && string.IsNullOrEmpty(title.text)) title.text = Strings.T("ui.ending.title");
 
-            if (hardResetLabel != null) hardResetLabel.text = Strings.T("ui.ending.hardReset");
+            if (hardResetLabel != null) hardResetLabel.text = Strings.T("ui.ending.dreamAgain");
             if (contLabel != null) contLabel.text = Strings.T("ui.ending.continue");
             if (exitLabel != null) exitLabel.text = Strings.T("ui.ending.exit");
 
             if (contGround != null) contGround.color = Theme.Get(Tok.Iris);
             if (contLabel != null) contLabel.color = Theme.Get(Tok.OnIris);
-            if (hardResetBorder != null) hardResetBorder.color = Theme.Get(Tok.RoseB);
-            if (hardResetLabel != null) hardResetLabel.color = Theme.Get(Tok.RoseD);
+            if (hardResetBorder != null) hardResetBorder.color = Theme.Get(Tok.IrisB);
+            if (hardResetLabel != null) hardResetLabel.color = Theme.Get(Tok.IrisD);
             if (exitBorder != null) exitBorder.color = Theme.Get(Tok.Haze);
 
             // Continue puts the game back exactly as it was. Beating the game ends the
@@ -102,11 +102,10 @@ namespace WhatLiesInTheDepths.UI
             // whole time the player was reading.
             if (cont != null) cont.Clicked += () => Router.I?.ShowEnding(false);
 
-            // Exit and Hard reset dismiss the ending first and are then asked in the center
-            // column by the two questions section 10 already draws. The spec calls this the
-            // weakest decision on the page; it is implemented as specified.
+            // Exit and Dream again dismiss the ending first and are then asked in the center
+            // column by the questions section 10 already draws.
             if (exit != null) exit.Clicked += () => { Router.I?.ShowEnding(false); Router.I?.AskExit(); };
-            if (hardReset != null) hardReset.Clicked += () => { Router.I?.ShowEnding(false); Router.I?.AskHardReset(); };
+            if (hardReset != null) hardReset.Clicked += () => { Router.I?.ShowEnding(false); Router.I?.AskDreamAgain(); };
 
             PartOne();
             if (Application.platform == RuntimePlatform.WebGLPlayer) DropExit();

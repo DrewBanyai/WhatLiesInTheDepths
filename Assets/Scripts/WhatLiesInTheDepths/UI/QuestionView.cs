@@ -13,7 +13,7 @@ namespace WhatLiesInTheDepths.UI
     /// question is that shape made grave, in rose.</summary>
     public sealed class QuestionView : MonoBehaviour
     {
-        public enum Kind { Exit, HardReset }
+        public enum Kind { Exit, HardReset, DreamAgain }
 
         public Kind kind = Kind.Exit;
         public RectTransform card;
@@ -44,7 +44,8 @@ namespace WhatLiesInTheDepths.UI
         const float PadTop = 26f, PadSide = 28f, PadBottom = 24f, Gap = 13f;
 
         bool Reset => kind == Kind.HardReset;
-        string Q => Reset ? "ui.question.reset." : "ui.question.exit.";
+        bool DreamAgain => kind == Kind.DreamAgain;
+        string Q => Reset ? "ui.question.reset." : DreamAgain ? "ui.question.ngplus." : "ui.question.exit.";
 
         bool _noHover, _yesHover, _repaint, _relayout;
         string _lastNote;
@@ -64,7 +65,7 @@ namespace WhatLiesInTheDepths.UI
                 no.Clicked += () =>
                 {
                     // No is a navigation, not a dismissal.
-                    if (Reset) Router.I?.BackToOptions();
+                    if (Reset || DreamAgain) Router.I?.BackToOptions();
                     else Router.I?.BackToGame();
                 };
             }
@@ -74,8 +75,10 @@ namespace WhatLiesInTheDepths.UI
                 yes.Hovered += h => { _yesHover = h; Paint(); };
                 yes.Clicked += () =>
                 {
-                    // A hard reset forgets the save and starts the dream over; Exit saves and leaves.
+                    // A hard reset forgets the save and starts the dream over; Dream again begins
+                    // New Game+ while keeping marks; Exit saves and leaves.
                     if (Reset) Data.GameState.I?.HardReset();
+                    else if (DreamAgain) Data.GameState.I?.DreamAgain();
                     else Data.GameState.I?.SaveAndQuit();
                 };
             }
@@ -94,7 +97,7 @@ namespace WhatLiesInTheDepths.UI
         {
             // The Exit question does not offer to save. The useful thing to say is how much has
             // accumulated since the dream last saved.
-            if (!Reset && WriteNote()) _relayout = true;
+            if (!Reset && !DreamAgain && WriteNote()) _relayout = true;
         }
 
         void LateUpdate()
@@ -109,6 +112,7 @@ namespace WhatLiesInTheDepths.UI
             if (saveNote == null) return false;
             string s;
             if (Reset) s = Strings.T("ui.question.reset.save");
+            else if (DreamAgain) s = Strings.T("ui.question.ngplus.save");
             else
             {
                 double since = SaveClock.I != null ? SaveClock.I.Staleness : 0;
@@ -143,6 +147,13 @@ namespace WhatLiesInTheDepths.UI
                 if (yesGround != null) yesGround.color = _yesHover ? WipeHover : Theme.Get(Tok.RoseD);
                 if (yesBorder != null) yesBorder.color = Theme.Get(Tok.RoseB, 0f);
                 if (yesLabel != null) yesLabel.color = Theme.Get(Tok.RoseL);   // near-white on Dream, deep on Dusk's light rose
+            }
+            else if (DreamAgain)
+            {
+                // Dream again: outlined in iris, because it is a new turn rather than a wipe.
+                if (yesGround != null) yesGround.color = _yesHover ? Theme.Get(Tok.IrisL) : Theme.Get(Tok.IrisL, 0f);
+                if (yesBorder != null) yesBorder.color = Theme.Get(_yesHover ? Tok.Iris : Tok.IrisB);
+                if (yesLabel != null) yesLabel.color = Theme.Get(Tok.IrisD);
             }
             else
             {

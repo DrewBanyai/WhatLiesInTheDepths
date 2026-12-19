@@ -155,6 +155,14 @@ namespace WhatLiesInTheDepths.Data
         /// reads it; nothing else does.</summary>
         public double musterCostScale = 1.0;
 
+        /// <summary>How many dreams have been finished before this one. From the first onward,
+        /// Focus work, diving and channelling Visions run three times as fast.</summary>
+        public int dreamsCompleted;
+        public bool NewGamePlus => dreamsCompleted > 0;
+        public const double NewGamePlusScale = 3.0;
+        public double PaceScale => NewGamePlus ? NewGamePlusScale : 1.0;
+        public bool CanDreamAgain => unlocks.Has("gameover") || NewGamePlus;
+
         /// <summary>The mid-game snapshot shows everything; a real dream shows what it has earned.</summary>
         bool _showAll;
 
@@ -615,11 +623,24 @@ namespace WhatLiesInTheDepths.Data
             foreach (var r in revelations) if (r.baseCost == null) r.baseCost = Copy(r.cost);
         }
 
-        static List<Amount> Scaled(List<Amount> a, double k, bool ceil)
+        /// <summary>A base list through a multiplier: a price rounded up, a reward made a
+        /// number a person would choose. Answers <paramref name="now"/> itself when it already
+        /// reads exactly that: this runs for every veil on every change, and almost never moves one.</summary>
+        static List<Amount> Scaled(List<Amount> now, List<Amount> a, double k, bool price)
         {
             if (a == null) return null;
-            return a.Select(x => new Amount(x.k, ceil ? Math.Ceiling(x.n * k - 1e-9) : x.n * k)).ToList();
+            if (now != null && now != a && now.Count == a.Count)
+            {
+                int same = 0;
+                while (same < a.Count && now[same].k == a[same].k && now[same].n == Figure(a[same].n, k, price)) same++;
+                if (same == a.Count) return now;
+            }
+            var list = new List<Amount>(a.Count);
+            foreach (var x in a) list.Add(new Amount(x.k, Figure(x.n, k, price)));
+            return list;
         }
+
+        static double Figure(double n, double k, bool price) => price ? Math.Ceiling(n * k - 1e-9) : Nice(n * k);
 
         /// <summary>A reward a player is handed reads as a number a person would choose: under
         /// 2 it moves in quarters (0.25, 0.5, 0.75), under 10 in halves, and from 10 in whole
@@ -631,9 +652,6 @@ namespace WhatLiesInTheDepths.Data
             double step = x < 2 ? 0.25 : x < 10 ? 0.5 : 1.0;
             return Math.Max(step, Math.Round(x / step, MidpointRounding.AwayFromZero) * step);
         }
-
-        static List<Amount> Rewarded(List<Amount> a)
-            => a?.Select(x => new Amount(x.k, Nice(x.n))).ToList();
 
         void ApplyEffects()
         {
@@ -656,21 +674,21 @@ namespace WhatLiesInTheDepths.Data
                 r.passive = _basePassive[r.k] + Sum(Fx.Rate, r.k);
             }
 
-            double drag = Drag, allSpeed = Sum(Fx.Speed, "*"), allGain = Sum(Fx.Gain, "*");
+            double drag = Drag, pace = PaceScale, allSpeed = Sum(Fx.Speed, "*"), allGain = Sum(Fx.Gain, "*");
             foreach (var t in tasks)
             {
-                t.speed = (1.0 + allSpeed + Sum(Fx.Speed, t.id)) / drag;
-                t.gain = Rewarded(Scaled(t.baseGain, 1.0 + allGain + Sum(Fx.Gain, t.id), false));
+                t.speed = (1.0 + allSpeed + Sum(Fx.Speed, t.id)) * pace / drag;
+                t.gain = Scaled(t.gain, t.baseGain, 1.0 + allGain + Sum(Fx.Gain, t.id), false);
             }
 
             double diveCost = Math.Max(0.1, 1.0 - Sum(Fx.DiveCost, null));
             double diveGain = 1.0 + Sum(Fx.Gain, "dive");
-            double diveSpeed = 1.0 + Sum(Fx.DiveSpeed, null);
+            double diveSpeed = (1.0 + Sum(Fx.DiveSpeed, null)) * pace;
             foreach (var v in AllDives)
             {
                 v.speed = diveSpeed;
-                v.spend = Scaled(v.baseSpend, diveCost, true);
-                v.bring = Rewarded(Scaled(v.baseBring, diveGain, false));
+                v.spend = Scaled(v.spend, v.baseSpend, diveCost, true);
+                v.bring = Scaled(v.bring, v.baseBring, diveGain, false);
             }
 
             double allPower = Sum(Fx.Power, "*");
@@ -683,7 +701,7 @@ namespace WhatLiesInTheDepths.Data
             MusterScale = musterCostScale * Math.Max(0.2, 1.0 - Sum(Fx.Muster, null));
 
             double revCost = Math.Max(0.2, 1.0 - Sum(Fx.RevCost, null));
-            foreach (var r in revelations) r.cost = Scaled(r.baseCost, revCost, true);
+            foreach (var r in revelations) r.cost = Scaled(r.cost, r.baseCost, revCost, true);
 
             double visionCost = Math.Max(0.2, 1.0 - Sum(Fx.VisionCost, null));
             foreach (var v in visions) v.costScale = visionCost;
@@ -1099,6 +1117,13 @@ namespace WhatLiesInTheDepths.Data
 
         public void Step(float dt)
         {
+            // Every finish in the step spends and grants, and each of those moves the ledger;
+            // the views are told once, after the step, when what they read has been worked out.
+            using (ledger.Batched()) Work(dt);
+        }
+
+        void Work(float dt)
+        {
             bool changed = false;
             dt *= workSpeed <= 0f ? 1f : workSpeed;
 
@@ -1110,15 +1135,20 @@ namespace WhatLiesInTheDepths.Data
                 // Nothing to pay with, or nothing left to earn: it stands where it is.
                 if (HoldOf(t) != Hold.None) continue;
 
-                t.p += (float)(dt / period * 100.0);
-                if (t.p < 100f) continue;
-
-                // The spend is taken at the finish, not the start.
-                t.p = 0f;
-                Spend(t.cost);
-                Grant(t.gain);
-                done[t.id] = (done.TryGetValue(t.id, out int n) ? n : 0) + 1;
-                changed = true;
+                t.p = Filled(t.p + (float)(dt / period * 100.0), 100f);
+                // Work past a finish goes toward the next one, so a period shorter than the
+                // step still finishes as often as it should, whatever the frame rate.
+                while (t.p >= 100f)
+                {
+                    // The spend is taken at the finish, not the start.
+                    t.p -= 100f;
+                    Spend(t.cost);
+                    Grant(t.gain);
+                    done[t.id] = (done.TryGetValue(t.id, out int n) ? n : 0) + 1;
+                    changed = true;
+                    // Stopped by its own finish: the rest of the step did no work.
+                    if (HoldOf(t) != Hold.None) { t.p = 0f; break; }
+                }
             }
 
             var dive = Dive;
@@ -1127,11 +1157,11 @@ namespace WhatLiesInTheDepths.Data
                 double period = dive.Period(attendingDive);
                 if (!double.IsInfinity(period))
                 {
-                    dive.p += (float)(dt / period);
-                    if (dive.p >= 1f)
+                    dive.p = Filled(dive.p + (float)(dt / period), 1f);
+                    while (dive.p >= 1f)
                     {
                         // A dive is paid for when it lands, like a Focus.
-                        dive.p = 0f;
+                        dive.p -= 1f;
                         Spend(dive.spend);
                         Grant(DiveBring);
                         // The remains have no total: they are counted, never filled.
@@ -1139,6 +1169,8 @@ namespace WhatLiesInTheDepths.Data
                         fathomsTotal += 1;
                         if (dive.AtFull && attendingDive) { attendingDive = false; diveResumes = true; }
                         changed = true;
+                        // Sounded, or stopped by its own landing: the rest of the step did no work.
+                        if (dive.AtFull || HoldOfDive != Hold.None) { dive.p = 0f; break; }
                     }
                 }
             }
@@ -1146,9 +1178,19 @@ namespace WhatLiesInTheDepths.Data
             if (changed) Dirty();
         }
 
+        /// <summary>Progress after a step's work. Work with no period at all is one finish a
+        /// step, as it always was, rather than finishes without end.</summary>
+        static float Filled(float p, float full) => float.IsInfinity(p) || float.IsNaN(p) ? full : p;
+
         readonly List<VisionDef> _channelled = new List<VisionDef>();
 
         public void Tick()
+        {
+            // As in Step: a pour spends and grants, and the views are told once, after the tick.
+            using (ledger.Batched()) Accrue();
+        }
+
+        void Accrue()
         {
             // Resources accrue on the second. Everything in this game happens on the second.
             ledger.Tick();
@@ -1164,7 +1206,14 @@ namespace WhatLiesInTheDepths.Data
                 _channelled.Add(v);
             }
             // Poured after the loop: a one-off that completes leaves the list it is in.
-            foreach (var v in _channelled) Pour(v);
+            int pours = NewGamePlus ? (int)NewGamePlusScale : 1;
+            foreach (var v in _channelled)
+            {
+                for (int i = 0; i < pours; i++)
+                {
+                    if (!visions.Contains(v) || !Pour(v)) break;
+                }
+            }
             _channelled.Clear();
 
             Dirty();

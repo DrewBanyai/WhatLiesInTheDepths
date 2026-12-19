@@ -42,6 +42,7 @@ namespace WhatLiesInTheDepths.UI
         public GameObject optionsPage;
         public GameObject exitQuestion;
         public GameObject hardResetQuestion;
+        public GameObject dreamAgainQuestion;
         public GameObject achievementsPage;
 
         [Header("The ending — not a column, and not an overlay")]
@@ -78,6 +79,7 @@ namespace WhatLiesInTheDepths.UI
             Track(optionsPage, p);
             Track(exitQuestion, p);
             Track(hardResetQuestion, p);
+            Track(dreamAgainQuestion, p);
             Track(achievementsPage, p);
 
             // The ending is not in a column: it is the whole stage, so it takes the stage.
@@ -237,6 +239,15 @@ namespace WhatLiesInTheDepths.UI
             Set(optionsPage, _router.Surface == CenterSurface.Options);
             Set(exitQuestion, _router.Surface == CenterSurface.ExitQuestion);
             Set(hardResetQuestion, _router.Surface == CenterSurface.HardResetQuestion);
+            if (dreamAgainQuestion == null && _router.Surface == CenterSurface.DreamAgainQuestion && hardResetQuestion != null)
+            {
+                dreamAgainQuestion = Instantiate(hardResetQuestion, hardResetQuestion.transform.parent);
+                dreamAgainQuestion.name = "UI_DreamAgainQuestion";
+                var qv = dreamAgainQuestion.GetComponent<QuestionView>();
+                if (qv != null) qv.kind = QuestionView.Kind.DreamAgain;
+                if (_profile != null) Track(dreamAgainQuestion, _profile);
+            }
+            Set(dreamAgainQuestion, _router.Surface == CenterSurface.DreamAgainQuestion);
             Set(achievementsPage, _router.Surface == CenterSurface.Achievements);
 
             if (leftBar != null) leftBar.Refresh();

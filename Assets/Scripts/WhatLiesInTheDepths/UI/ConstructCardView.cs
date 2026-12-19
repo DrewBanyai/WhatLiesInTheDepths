@@ -242,23 +242,7 @@ namespace WhatLiesInTheDepths.UI
                 ownedCount.gameObject.SetActive(counted);
             }
 
-            if (costs != null && costPillPrefab != null && !finished)
-            {
-                Rebuild.Clear(costs);
-                _pills.Clear();
-                foreach (var a in _c.cost)
-                {
-                    var pill = Instantiate(costPillPrefab, costs);
-                    var res = GameState.I.Find(a.k);
-                    Refusal ps = GameState.I.AboveCeiling(a.k, a.n) ? Refusal.AboveCeiling
-                               : GameState.I.Short(a.k, a.n) ? Refusal.Short : Refusal.None;
-                    pill.Set(res != null ? res.n : a.k, a.n, ps);
-                    Art.Apply(pill.glyph, Art.Resource(a.k));
-                    ResourceHover.On(pill.gameObject, a.k);   // lights its row in the ledger
-                    _pills.Add(pill);
-                }
-                FitCosts();
-            }
+            if (costs != null && costPillPrefab != null && !finished) SyncPills();
 
             // Short of a resource: only the failing pill goes rose; the card keeps full
             // opacity and its plate, because this resolves itself while the player watches.
@@ -290,8 +274,81 @@ namespace WhatLiesInTheDepths.UI
 
         // ---- the price row ----------------------------------------------------------
 
+        /// <summary>What a pill last showed, so a refresh can tell a price that moved from one
+        /// that did not.</summary>
+        struct Price
+        {
+            public string k;
+            public double n;
+            public string name;
+        }
+
         readonly List<CostPill> _pills = new List<CostPill>();
+        readonly List<Price> _priced = new List<Price>();
         bool _costsWidened;
+        // The row's fit is measured, so it holds only for what was measured: these figures, at
+        // this type size.
+        bool _fitted;
+        float _fittedAt = -1f;
+
+        /// <summary>Brings the price row up to the construct's cost. A refresh arrives on every
+        /// change the dream announces, so the pills are made once and rewritten where they
+        /// stand; only a cost that names different resources makes new ones.</summary>
+        void SyncPills()
+        {
+            var s = GameState.I;
+            var cost = _c.cost;
+            if (!Priced(cost)) BuildPills(cost);
+
+            bool moved = false;
+            for (int i = 0; i < _pills.Count; i++)
+            {
+                var a = cost[i];
+                var res = s.Find(a.k);
+                string name = res != null ? res.n : a.k;
+                Refusal ps = s.AboveCeiling(a.k, a.n) ? Refusal.AboveCeiling
+                           : s.Short(a.k, a.n) ? Refusal.Short : Refusal.None;
+                _pills[i].Set(name, a.n, ps);
+
+                var was = _priced[i];
+                if (was.n == a.n && was.name == name) continue;
+                _priced[i] = new Price { k = a.k, n = a.n, name = name };
+                moved = true;
+            }
+
+            // Nothing can be measured on a card that is not showing (the list behind the map), so
+            // its row is left as it is and fitted on the first refresh after it shows.
+            if (!costs.gameObject.activeInHierarchy) { _fitted = false; return; }
+            if (moved || !_fitted || !Mathf.Approximately(_fittedAt, Ursine.Text.TextScale.Amount)) FitCosts();
+        }
+
+        /// <summary>Whether the pills standing in the row are for exactly these resources, in
+        /// this order.</summary>
+        bool Priced(List<Amount> cost)
+        {
+            int n = cost != null ? cost.Count : 0;
+            if (_pills.Count != n) return false;
+            for (int i = 0; i < n; i++)
+                if (_pills[i] == null || _priced[i].k != cost[i].k) return false;
+            return true;
+        }
+
+        void BuildPills(List<Amount> cost)
+        {
+            Rebuild.Clear(costs);
+            _pills.Clear();
+            _priced.Clear();
+            _fitted = false;
+            if (cost == null) return;
+            foreach (var a in cost)
+            {
+                var pill = Instantiate(costPillPrefab, costs);
+                Art.Apply(pill.glyph, Art.Resource(a.k));
+                ResourceHover.On(pill.gameObject, a.k);   // lights its row in the ledger
+                _pills.Add(pill);
+                _priced.Add(new Price { k = a.k });
+            }
+        }
 
         /// <summary>The prices get every pixel left of Build (8 short of it), not the 280 the
         /// card was first drawn with. When three prices with names like Moonsilver still will
@@ -324,6 +381,9 @@ namespace WhatLiesInTheDepths.UI
             }
             bool names = need <= costs.sizeDelta.x + 0.5f;
             if (!names) foreach (var p in _pills) p.ShowLabel(false);
+
+            _fitted = true;
+            _fittedAt = Ursine.Text.TextScale.Amount;
         }
 
         void Paint(bool hovered)

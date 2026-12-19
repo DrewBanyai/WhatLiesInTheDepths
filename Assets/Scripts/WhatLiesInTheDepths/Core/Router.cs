@@ -26,7 +26,8 @@ namespace WhatLiesInTheDepths.Core
         Options = 1,
         ExitQuestion = 2,
         HardResetQuestion = 3,
-        Achievements = 4
+        Achievements = 4,
+        DreamAgainQuestion = 5
     }
 
     public sealed class Router : MonoBehaviour
@@ -110,6 +111,13 @@ namespace WhatLiesInTheDepths.Core
             Changed?.Invoke();
         }
 
+        /// <summary>The New Game+ question replaces the Options page or follows the ending.</summary>
+        public void AskDreamAgain()
+        {
+            _surface = CenterSurface.DreamAgainQuestion;
+            Changed?.Invoke();
+        }
+
         /// <summary>"No, stay" hands the center column back to whatever was open before;
         /// it is a navigation, not a dismissal.</summary>
         public void BackToGame()
@@ -139,7 +147,8 @@ namespace WhatLiesInTheDepths.Core
 
         public bool IsOptionsLit() => _surface == CenterSurface.Options
                                    || _surface == CenterSurface.ExitQuestion
-                                   || _surface == CenterSurface.HardResetQuestion;
+                                   || _surface == CenterSurface.HardResetQuestion
+                                   || _surface == CenterSurface.DreamAgainQuestion;
 
         public bool IsAchievementsLit() => _surface == CenterSurface.Achievements;
     }

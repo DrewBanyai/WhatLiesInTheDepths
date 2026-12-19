@@ -53,6 +53,9 @@ namespace WhatLiesInTheDepths.Data
         public bool attendingDive { get => Dream.attendingDive; set => Dream.attendingDive = value; }
         public bool diveResumes { get => Dream.diveResumes; set => Dream.diveResumes = value; }
         public double musterCostScale { get => Dream.musterCostScale; set => Dream.musterCostScale = value; }
+        public int dreamsCompleted => Dream.dreamsCompleted;
+        public bool NewGamePlus => Dream.NewGamePlus;
+        public bool CanDreamAgain => Dream.CanDreamAgain;
 
         public List<Res> resources => Dream.resources;
 
@@ -168,6 +171,23 @@ namespace WhatLiesInTheDepths.Data
         {
             _resetting = true;
             SaveStore.Delete(SaveSlot);
+            UnityEngine.SceneManagement.SceneManager.LoadScene(
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
+        /// <summary>Starts a new dream at New Game+ pace (3x Focus, dive and channelling speed),
+        /// carrying over every earned achievement mark.</summary>
+        public void DreamAgain()
+        {
+            if (Dream == null || startMidGame || !Dream.CanDreamAgain) return;
+            var next = new Dream(false);
+            next.dreamsCompleted = Math.Max(1, Dream.dreamsCompleted + (Dream.unlocks.Has("gameover") ? 1 : 0));
+            foreach (var u in Dream.unlocks.All)
+                if (u.StartsWith("ach:", StringComparison.Ordinal)) next.unlocks.Add(u);
+            next.Dirty();
+
+            _resetting = true;
+            SaveStore.Write(SaveSlot, DreamSave.Write(next));
             UnityEngine.SceneManagement.SceneManager.LoadScene(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
         }

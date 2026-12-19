@@ -63,6 +63,8 @@ namespace WhatLiesInTheDepths.UI
         public TMP_Text transferLine;
 
         [Header("Beginning again")]
+        public UiButton dreamAgain;
+        public GameObject dreamAgainBlock;
         public UiButton hardReset;
         public Image hardResetBlock;
 
@@ -85,6 +87,8 @@ namespace WhatLiesInTheDepths.UI
             PaintMute();
             PaintPalettes(GameSettings.PaletteIndex);
             PaintSave();
+            if (dreamAgainBlock != null)
+                dreamAgainBlock.SetActive(Data.GameState.I != null && Data.GameState.I.CanDreamAgain);
         }
 
         /// <summary>The page is a fixed column of rows — about 754 of them with the Layout
@@ -179,6 +183,7 @@ namespace WhatLiesInTheDepths.UI
             }
             PaintSave();
 
+            if (dreamAgain != null) dreamAgain.Clicked += () => Router.I?.AskDreamAgain();
             if (hardReset != null) hardReset.Clicked += () => Router.I?.AskHardReset();
 
             if (transferLine != null) transferLine.text = Strings.T("ui.options.transfer");
