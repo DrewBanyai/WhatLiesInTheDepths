@@ -582,6 +582,10 @@ namespace WhatLiesInTheDepths.Data
         /// Revelations, Visions and places. The card shows this figure, not the authored one.</summary>
         public int HousingOf(ConstructDef c) => c == null ? 0 : c.housing + (int)Sum(Fx.Housing, c.g);
 
+        /// <summary>True once no new Oneiri come (The Night Kiln). Housing built from then on
+        /// stands empty, so a card must say that rather than promise a figure.</summary>
+        public bool Exodus => Sum(Fx.Exodus, null) > 0;
+
         public double Sum(Fx kind, string of)
         {
             double n;
@@ -949,7 +953,7 @@ namespace WhatLiesInTheDepths.Data
             {
                 int housed = constructs.Sum(c => c.owned * HousingOf(c));
                 // The Night Kiln: from the moment it stands, only the Oneiri already at work stay.
-                if (Sum(Fx.Exodus, null) > 0)
+                if (Exodus)
                 {
                     if (_exodusAt < 0) _exodusAt = OneiriBound;
                     housed = Mathf.Min(housed, _exodusAt);
@@ -1110,10 +1114,14 @@ namespace WhatLiesInTheDepths.Data
         /// <summary>Work that fills continuously: every Focus with anything on it, and the dive.
         /// A thing with nothing on it holds its progress; it never resets.</summary>
 
-        /// <summary>Debug only: how many times faster Focus work and the dive run. The Dream
-        /// Debugger sets it; nothing in the game does. Resources, Visions and everything else on
-        /// the second tick keep their own pace.</summary>
+        /// <summary>Debug only: how many times faster Focus work, the dive and a battle's march
+        /// run. The Dream Debugger sets it; nothing in the game does. Resources, Visions and
+        /// everything else on the second tick keep their own pace.</summary>
         public float workSpeed = 1f;
+
+        /// <summary><see cref="workSpeed"/> as a multiplier that is safe to apply: a speed of
+        /// zero or less would stop the work for good, so it reads as 1.</summary>
+        public float WorkScale => workSpeed <= 0f ? 1f : workSpeed;
 
         public void Step(float dt)
         {
@@ -1125,7 +1133,7 @@ namespace WhatLiesInTheDepths.Data
         void Work(float dt)
         {
             bool changed = false;
-            dt *= workSpeed <= 0f ? 1f : workSpeed;
+            dt *= WorkScale;
 
             foreach (var t in tasks)
             {

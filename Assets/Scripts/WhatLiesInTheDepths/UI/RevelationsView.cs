@@ -146,13 +146,17 @@ namespace WhatLiesInTheDepths.UI
         {
             // Never while the fork is being spent: the player is watching something be given
             // up, and rebuilding the field would take the whole panel out from under them.
-            bool busy = choice != null && choice.Spending;
-            if (Signature() != _built && _open == null && !busy) Build();
+            if (Signature() != _built && _open == null && !Busy) Build();
             // The purse moved: an open readout's pills, button and reason line follow it, so a
             // cost that becomes payable while you are reading it turns payable in front of you.
             if (_open != null && _open.Def != null) PaintCost(_open.Def);
             if (_fork == Fork.Offer && choice != null) choice.PaintCosts();
         }
+
+        /// <summary>True while the fork's panel is holding on what was just spent. Nothing may
+        /// take the panel away until it is over: the beat runs on the panel's own clock, so a
+        /// panel put away mid-beat never finishes it and the menu stays shut out for good.</summary>
+        bool Busy => choice != null && choice.Spending;
 
         static string Signature()
         {
@@ -406,6 +410,7 @@ namespace WhatLiesInTheDepths.UI
 
         void Open(SigilView v)
         {
+            if (Busy) return;                 // a sigil brushed mid-beat does not take the panel
             ShutChoice();
             _open = v;
             var d = v.Def;
@@ -550,7 +555,7 @@ namespace WhatLiesInTheDepths.UI
         {
             // Never mid-beat. The hold after a press is the one moment in this menu the
             // pointer does not govern.
-            if (choice != null && choice.Spending) return;
+            if (Busy) return;
             _open = null;
             _keptOpen = -1;
             _fork = Fork.Shut;
@@ -592,7 +597,7 @@ namespace WhatLiesInTheDepths.UI
         void OpenKept(int i)
         {
             var s = GameState.I;
-            if (s == null || i < 0 || i >= s.kept.Count) return;
+            if (Busy || s == null || i < 0 || i >= s.kept.Count) return;
             var d = s.revelations.Find(r => r.k == s.kept[i]);
             if (d == null) return;
             // A pane lit by one side of a choice reads the whole fork back, not the single

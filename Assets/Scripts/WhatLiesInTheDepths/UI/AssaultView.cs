@@ -80,7 +80,9 @@ namespace WhatLiesInTheDepths.UI
         Told _told;
         float _toldUntil;
 
-        sealed class Battle { public RoadLocation place; public double mine; public bool win; public float t0; }
+        /// <summary>A march under way. <c>spent</c> is how much of it is done and <c>at</c> when
+        /// that was last counted, so the pace can change mid-march and time away still counts.</summary>
+        sealed class Battle { public RoadLocation place; public double mine; public bool win; public float spent, at; }
         sealed class Told { public bool win; public RoadLocation place; public string ben; public double before, after; public int lost; }
 
         const float BattleSeconds = Layout.BattleMs / 1000f;
@@ -385,7 +387,7 @@ namespace WhatLiesInTheDepths.UI
             double a = Army(), c = Odds.Chance(a, place.en);
             if (c <= 0) return;
             // The roll is taken here, at the press. The ten seconds are the march, not the dice.
-            _battle = new Battle { place = place, mine = a, win = _rng.NextDouble() < c, t0 = Time.unscaledTime };
+            _battle = new Battle { place = place, mine = a, win = _rng.NextDouble() < c, at = Time.unscaledTime };
             _told = null;
             Refresh();
         }
@@ -394,7 +396,12 @@ namespace WhatLiesInTheDepths.UI
         {
             if (_battle != null)
             {
-                float u = Mathf.Clamp01((Time.unscaledTime - _battle.t0) / BattleSeconds);
+                // The march keeps the dream's work pace, so the debugger's speed hurries it too.
+                float now = Time.unscaledTime;
+                float pace = GameState.I != null ? GameState.I.Dream.WorkScale : 1f;
+                _battle.spent += (now - _battle.at) * pace;
+                _battle.at = now;
+                float u = Mathf.Clamp01(_battle.spent / BattleSeconds);
                 if (fightBar != null)
                 {
                     fightBar.width = ((RectTransform)fightBar.transform).rect.width;

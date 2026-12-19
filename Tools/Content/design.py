@@ -763,11 +763,11 @@ ENDINGS = {
     "good": ("The Door Opened", [
         "The Nobody is gone. Nothing took its place. Across the whole of the dream the peoples came out of their houses in the morning and found that nothing had been eaten in the night.",
         "The Oneiri still build. The Drifters have settled into shapes. The Wicks keep the lamps, although none of them strictly need keeping any more.",
-        "He sleeps now, all the way through, with the door shut. Some nights he dreams of a clearing with a humming stone in it, and somebody is always there to meet him.",
+        "The dreamer sleeps sleeps now, all the way through, with the door shut. Some nights he dreams of a clearing with a humming stone in it, and somebody is always there to meet him.",
     ]),
     "bad": ("The Door Held", [
-        "The Nobody is gone. What he woke to destroy it did not go back to sleep.",
+        "The Nobody is gone. What the dreamer woke to destroy it did not go back to sleep.",
         "The rider still rides the roads with nobody in the saddle. The thing on the stairs has found other stairs. The peoples of the dream keep their doors shut at night now, and their lamps lit, and they do not come to the Palace.",
-        "He sleeps soundly. He is free of it. Down in the country beyond his dreams, something else is grazing, and it has his face.",
+        "The dreamer sleeps sleeps soundly. He is free of it. Down in the country beyond his dreams, something else is grazing, and it has his face.",
     ]),
 }

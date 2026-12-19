@@ -330,15 +330,15 @@ namespace WhatLiesInTheDepths.EditorTools
 
         static readonly float[] Speeds = { 1f, 5f, 10f, 25f };
 
-        /// <summary>Focus work and the dive at 1x, 5x, 10x or 25x. Only Dream.Step is scaled:
-        /// the second tick (passive rates, channelled Visions) keeps its own pace.</summary>
+        /// <summary>Focus work, the dive and a battle's march at 1x, 5x, 10x or 25x. The second
+        /// tick (passive rates, channelled Visions) keeps its own pace.</summary>
         void Speed()
         {
             var d = Dream;
             if (!Section("speed", $"Work speed ({d.workSpeed:0}x)")) return;
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField("Focus and dives", GUILayout.Width(110f));
+                EditorGUILayout.LabelField("Focus, dives, battles", GUILayout.Width(130f));
                 foreach (var s in Speeds)
                 {
                     bool on = Mathf.Approximately(d.workSpeed, s);

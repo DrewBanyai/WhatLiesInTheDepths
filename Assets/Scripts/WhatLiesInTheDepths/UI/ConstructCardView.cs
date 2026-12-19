@@ -124,10 +124,12 @@ namespace WhatLiesInTheDepths.UI
 
         /// <summary>The housing line is authored with the construct's own figure ("Houses 3
         /// Oneiri"), but Revelations, Visions and places add to it. Show what one more of it
-        /// will actually house, which is what Build gives.</summary>
+        /// will actually house, which is what Build gives: nothing, once none come any more.</summary>
         static string Housed(ConstructDef c, string line)
         {
             if (c == null || string.IsNullOrEmpty(line) || c.housing <= 0 || GameState.I == null) return line;
+            if (GameState.I.Exodus)
+                return HousesFigure.IsMatch(line) ? Strings.T("ui.constructs.housesNone") : line;
             int n = GameState.I.HousingOf(c);
             return HousesFigure.Replace(line, "${1}" + n + "${2}");
         }
