@@ -115,9 +115,12 @@ namespace WhatLiesInTheDepths.EditorTools
             // A purchase still leaves the Oneiri seated: the spread is not the action for the tick.
             if (TryPart(d)) { Spread(d, aim); return; }
             // A revelation that can be paid for comes before a dwelling or the road.
-            // A one-off vision is next, when its offer can be paid.
+            // A full purse poured into a repeatable vision comes next: the resource cannot
+            // rise any further until something spends it.
+            // A one-off vision is after that, when its offer can be paid.
             // A construct that can be paid for comes before a battle or a muster.
             if (TryAnyRevelation(d)) { Spread(d, aim); return; }
+            if (TryCappedVision(d, aim)) { Spread(d, aim); return; }
             if (TryOneVision(d)) { Spread(d, aim); return; }
             if (TryAnyConstruct(d)) { Spread(d, aim); return; }
             if (TryFork(d)) { Spread(d, aim); return; }
@@ -208,7 +211,46 @@ namespace WhatLiesInTheDepths.EditorTools
             int sel = PickOffer(d, open, null);
             var offer = open.of[Mathf.Clamp(sel, 0, open.of.Count - 1)];
             if (d.Held(offer.r) < open.OfferCost(offer)) return false;
+            return Channel(d, open, sel);
+        }
 
+        /// <summary>Pours a repeatable vision when its offer is a resource already at its ceiling.
+        /// The purse cannot hold any more, so the pour is what lets that resource move again.
+        /// It comes before a one-off vision or a building, and it lets go once the resource is no longer full.</summary>
+        bool TryCappedVision(Dream d, Aim aim)
+        {
+            VisionDef open = null;
+            int sel = -1;
+            foreach (var v in d.visions)
+            {
+                if (!v.rep || v.of == null || v.of.Count == 0 || !d.Shown(v)) continue;
+                if (!d.AllHold(v.requires) || DependsOnRejected(d, v.requires)) continue;
+                int capped = CappedOffer(d, v);
+                if (capped < 0) continue;
+                if (open == null) { open = v; sel = capped; }
+                if (v.a || v.p > 0f) { open = v; sel = capped; break; }
+            }
+            if (open != null) return Channel(d, open, sel);
+
+            bool changed = false;
+            foreach (var v in d.visions)
+            {
+                if (!v.rep || !v.a || v.of == null || v.of.Count == 0) continue;
+                if (aim != null && aim.Visions.Contains(v)) continue;
+                int cur = Mathf.Clamp(v.sel, 0, v.of.Count - 1);
+                if (AtCap(d, v.of[cur].r)) continue;
+                v.a = false;
+                changed = true;
+            }
+            if (changed) d.Dirty();
+            return false;
+        }
+
+        /// <summary>Turns one vision's channel on and every other channel off.
+        /// The game pours the selected offer on its own second, so this only chooses it.
+        /// Workers are lifted off that resource until the spread seats them again.</summary>
+        bool Channel(Dream d, VisionDef open, int sel)
+        {
             bool changed = open.sel != sel || !open.a;
             open.sel = sel;
             open.a = true;
@@ -219,9 +261,30 @@ namespace WhatLiesInTheDepths.EditorTools
                 changed = true;
             }
             if (changed) d.Dirty();
-            HoldFor(d, offer.r);
+            HoldFor(d, open.of[Mathf.Clamp(sel, 0, open.of.Count - 1)].r);
             Status = "Affording " + open.n;
             return true;
+        }
+
+        static int CappedOffer(Dream d, VisionDef v)
+        {
+            int best = -1;
+            double gain = -1;
+            for (int i = 0; i < v.of.Count; i++)
+            {
+                var o = v.of[i];
+                if (!AtCap(d, o.r) || d.Held(o.r) < v.OfferCost(o)) continue;
+                if (o.g <= gain) continue;
+                gain = o.g;
+                best = i;
+            }
+            return best;
+        }
+
+        static bool AtCap(Dream d, string k)
+        {
+            var r = d.Find(k);
+            return r != null && r.m > 0 && r.c >= r.m;
         }
 
         /// <summary>Any construct that can be paid for, taken before a battle or a muster.
