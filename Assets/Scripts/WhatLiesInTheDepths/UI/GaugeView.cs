@@ -193,7 +193,7 @@ namespace WhatLiesInTheDepths.UI
             // The story is revealed at thresholds, a paragraph at a time. One ruled block
             // per unrevealed paragraph, so the page reads as having room left. A sounded
             // shore has told all of it — the spec's finished gauge has no rules left.
-            int shown = Shown(v);
+            int shown = v.Written;
             _shown = shown;
             for (int i = 0; i < v.entry.Count; i++)
             {
@@ -224,9 +224,6 @@ namespace WhatLiesInTheDepths.UI
             }
         }
 
-        static int Shown(VeilDef v) =>
-            v.entry == null ? 0 : (v.AtFull ? v.entry.Count : Mathf.Min(v.revealed, v.entry.Count));
-
         public void Refresh()
         {
             var v = GameState.I?.veil;
@@ -234,7 +231,7 @@ namespace WhatLiesInTheDepths.UI
             // The veil owns the plate, the name, the readout and the story; the dive (the veil
             // itself, or the remains at the bottom) owns everything you work.
             var dv = GameState.I.Dive ?? v;
-            if (v != _entryFor || Shown(v) != _shown) BuildEntry();
+            if (v != _entryFor || v.Written != _shown) BuildEntry();
 
             // The Oneiri stepper grows onto the dive with the realization that allows binding,
             // on the same beat it grows onto every Focus card.

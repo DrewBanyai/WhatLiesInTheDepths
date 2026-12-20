@@ -19,6 +19,7 @@ namespace WhatLiesInTheDepths.EditorTools
         public static void All()
         {
             BuildJournalEntry();
+            JournalVeil();
             Journal();
             FocusCard();
             Focus();
@@ -122,6 +123,68 @@ namespace WhatLiesInTheDepths.EditorTools
             Save(root.gameObject, "UI_JournalEntry");
         }
 
+        // ---- one place in the archive -----------------------------------------
+        // The plate is the place, drawn once. The veils that share its name are filled in
+        // underneath, newest first, in the Journal's own prose.
+        static void JournalVeil()
+        {
+            const float PlateW = 448f, PlateH = 266f;
+            var root = Node("UI_JournalVeil", null, 0, 0, 660f, 400f);
+            var col = root.gameObject.AddComponent<VerticalLayoutGroup>();
+            col.spacing = 16f;
+            col.padding = new RectOffset(0, 0, 28, 28);
+            col.childAlignment = TextAnchor.UpperLeft;
+            col.childControlWidth = true;
+            col.childControlHeight = true;
+            col.childForceExpandWidth = false;
+            col.childForceExpandHeight = false;
+            var fit = root.gameObject.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var plateHolder = Node("Plate", root, 0, 0, PlateW, PlateH);
+            var ple = Le(plateHolder);
+            ple.preferredWidth = PlateW;
+            ple.preferredHeight = PlateH;
+            ple.flexibleWidth = 0f;
+            ple.flexibleHeight = 0f;
+            var plate = Img(Node("Art", plateHolder, 0, 0, PlateW, PlateH), SpriteFactory.Load("Plate_Veil"), Tok.Art);
+
+            Img(Node("ScrimTop", plateHolder, 0, 0, PlateW, 70f), SpriteFactory.Load("Scrim_Down"), Tok.Veil, 0.9f);
+            Img(Node("ScrimFoot", plateHolder, 0, 176f, PlateW, 90f), SpriteFactory.Load("Scrim_Up"), Tok.Veil);
+            var veilName = Txt("VeilName", plateHolder, 18f, 222f, PlateW - 36f, 34f, "The Silt Shore",
+                               TypeRole.Serif, 26f, Tok.Ink, TextAlignmentOptions.BottomLeft);
+
+            var body = Node("Paragraphs", root, 0, 0, 660f, 40f);
+            var bv = body.gameObject.AddComponent<VerticalLayoutGroup>();
+            bv.spacing = 28f;
+            bv.childAlignment = TextAnchor.UpperLeft;
+            bv.childControlWidth = true;
+            bv.childControlHeight = true;
+            bv.childForceExpandWidth = true;
+            bv.childForceExpandHeight = false;
+            var ble = Le(body);
+            ble.preferredWidth = 660f;
+            ble.flexibleWidth = 0f;
+
+            var ruleRt = Node("Rule", root);
+            ruleRt.anchorMin = new Vector2(0f, 0f);
+            ruleRt.anchorMax = new Vector2(1f, 0f);
+            ruleRt.pivot = new Vector2(0.5f, 0f);
+            ruleRt.offsetMin = Vector2.zero;
+            ruleRt.offsetMax = new Vector2(0f, 1f);
+            Le(ruleRt).ignoreLayout = true;
+            var rule = Img(ruleRt, null, Tok.Wait);
+
+            var view = root.gameObject.AddComponent<JournalVeilView>();
+            view.plate = plate;
+            view.veilName = veilName;
+            view.paragraphs = body;
+            view.paragraphPrefab = Load("UI_JournalParagraph");
+            view.rule = rule;
+
+            Save(root.gameObject, "UI_JournalVeil");
+        }
+
         // ---- the Journal -------------------------------------------------------
         // Journal spec, .jr: a 32 chapter rail, 4 in, items on its floor, 30 apart, and no rule
         // under it — the bar's rules are the screen's one strong horizontal. 14 below it the
@@ -151,6 +214,7 @@ namespace WhatLiesInTheDepths.EditorTools
             view.scroll = scroll;
             view.content = content;
             view.entryPrefab = Load("UI_JournalEntry").GetComponent<JournalEntryView>();
+            view.veilPrefab = Load("UI_JournalVeil").GetComponent<JournalVeilView>();
             view.endMarkPrefab = Load("UI_EndMark");
 
             Save(root.gameObject, "UI_Journal");

@@ -42,6 +42,7 @@ namespace WhatLiesInTheDepths.Data
         public List<JournalEntry> journal => Dream.journal;
         public List<VeilDef> veils => Dream.veils;
         public VeilDef veil => Dream.veil;
+        public int VeilsReached => Dream.VeilsReached;
         public bool HasNextVeil => Dream.HasNextVeil;
         public bool Fork(out RevelationDef a, out RevelationDef b) => Dream.Fork(out a, out b);
         public RevelationDef Partner(RevelationDef r) => Dream.Partner(r);

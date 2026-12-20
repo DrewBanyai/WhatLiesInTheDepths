@@ -170,6 +170,7 @@
     "ui.journal.source.greater.veil": "veil",
     "ui.journal.day": "Day",
     "ui.journal.chapter": "Chapter",
+    "ui.journal.veils": "Veils",
     "ui.achievements.title": "Achievements",
     "ui.achievements.rest": "{0} of {1} earned.",
     "ui.achievements.restHint": "Rest on any mark to read it.",

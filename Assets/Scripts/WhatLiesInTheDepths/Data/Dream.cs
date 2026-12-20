@@ -116,6 +116,13 @@ namespace WhatLiesInTheDepths.Data
         /// <summary>The last veil has been parted. There is no veil under it: the gauge stays on
         /// the last one, sounded, and the dive becomes <see cref="remains"/>.</summary>
         public bool AtBottom;
+
+        /// <summary>How many veils the dive has stood on, the current one included.
+        /// At the bottom that is every veil. What still lies ahead is not part of
+        /// this, and the interface never states it.</summary>
+        public int VeilsReached =>
+            veils.Count == 0 ? 0 : AtBottom ? veils.Count : Mathf.Clamp(veilIndex, 0, veils.Count - 1) + 1;
+
         /// <summary>The dive at the bottom, "Collect the remains": no fathoms to count toward and
         /// no end, only what it brings up. Not a veil and not in <see cref="veils"/>.</summary>
         public VeilDef remains;

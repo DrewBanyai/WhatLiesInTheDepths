@@ -58,6 +58,15 @@ namespace WhatLiesInTheDepths.Core
         /// <summary>A unit's portrait. A unit is a figure, not a place.</summary>
         public static Sprite Portrait(string k)  => Get("Spec", "Portrait_Unit_" + k);
 
+        /// <summary>A veil's plate, shown whole. A file named Plate_Veil_ and that veil's
+        /// ordinal replaces the shared painting for that veil alone. Until the file
+        /// exists, every veil wears Plate_Veil, the one the gauge already shows.</summary>
+        public static Sprite VeilPlate(int ord)
+        {
+            var own = Spec("Plate_Veil_" + ord);
+            return own != null ? own : Spec("Plate_Veil");
+        }
+
         public static Sprite Spec(string name)   => Get("Spec", name);
         /// <summary>Interface marks: arrow, mark, check, cross, sword.</summary>
         public static Sprite Ui(string k)        => Get("Glyphs/Ui", k);

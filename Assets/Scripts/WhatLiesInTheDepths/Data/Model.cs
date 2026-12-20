@@ -275,6 +275,12 @@ namespace WhatLiesInTheDepths.Data
 
         public float Fill => need <= 0 ? 0f : Mathf.Clamp01((float)(sunk / need));
         public bool AtFull => need > 0 && sunk >= need;
+
+        /// <summary>How many paragraphs of <see cref="entry"/> the sunk fathoms have written.
+        /// A sounded veil has told all of them. The gauge and the Journal both read this,
+        /// so the live page and the archive agree about what has been uncovered.</summary>
+        public int Written =>
+            entry == null ? 0 : (AtFull ? entry.Count : Mathf.Min(revealed, entry.Count));
     }
 
     /// <summary>A step on the path: when every condition holds, its unlocks are set, once.</summary>
