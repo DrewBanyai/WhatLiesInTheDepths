@@ -1,10 +1,10 @@
 // What Lies In The Depths — the dream debugger.
 //
-// Tools > What Lies In The Depths > Dream Debugger (Ctrl+Shift+D). Play mode only: it holds no
-// state of its own and never writes to an asset, it only reaches into the running dream and
-// calls Dirty(), which is the same door the game's own buttons go through. Every view then
-// redraws from state, so a fathom added here writes the next paragraph and a fathom taken back
-// un-writes it, exactly as the game would.
+// Tools > What Lies In The Depths > Dream Debugger (Ctrl+Shift+D). Play mode only: it never
+// writes to an asset. It reaches into the running dream and calls Dirty(), the same door the
+// game's own buttons go through. Every view then redraws from state, so a fathom added here
+// writes the next paragraph and a fathom taken back un-writes it, exactly as the game would.
+// Play through is the one preference it keeps: which side of the fork to take.
 //
 // Nothing here is a shortcut past the rules: mustering still spends, realizing still spends.
 // Where a control breaks a rule on purpose — a fathom for free, an unlock taken back — it is
@@ -26,6 +26,8 @@ namespace WhatLiesInTheDepths.EditorTools
         Vector2 _scroll;
         string _unlockFilter = string.Empty;
         readonly Dictionary<string, bool> _open = new Dictionary<string, bool>();
+        readonly DreamAutoplay _auto = new DreamAutoplay();
+        bool _play;
 
         /// <summary>The widest a row is allowed to be. A debugger is read down a column; let it
         /// stretch to a maximized window and the label and its button end up a screen apart.</summary>
@@ -41,7 +43,40 @@ namespace WhatLiesInTheDepths.EditorTools
             w.Show();
         }
 
-        void OnEnable() => EditorApplication.playModeStateChanged += _ => Repaint();
+        void OnEnable()
+        {
+            EditorApplication.playModeStateChanged -= OnPlayMode;
+            EditorApplication.playModeStateChanged += OnPlayMode;
+            EditorApplication.update -= OnEditorUpdate;
+            EditorApplication.update += OnEditorUpdate;
+        }
+
+        void OnDisable()
+        {
+            EditorApplication.playModeStateChanged -= OnPlayMode;
+            EditorApplication.update -= OnEditorUpdate;
+            _play = false;
+            _auto.Stop();
+        }
+
+        void OnPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.ExitingPlayMode)
+            {
+                _play = false;
+                _auto.Stop();
+            }
+            Repaint();
+        }
+
+        void OnEditorUpdate()
+        {
+            if (!_play) return;
+            if (_auto.Tick()) Repaint();
+            if (!_auto.Finished) return;
+            _play = false;
+            Repaint();
+        }
 
         void OnInspectorUpdate() => Repaint();      // the dream moves on its own; so does this
 
@@ -61,6 +96,7 @@ namespace WhatLiesInTheDepths.EditorTools
             {
                 using (new EditorGUILayout.VerticalScope(GUILayout.MaxWidth(Column)))
                 {
+                    PlayThrough();
                     Speed();
                     Veil();
                     Revelations();
@@ -328,6 +364,36 @@ namespace WhatLiesInTheDepths.EditorTools
             }
         }
 
+        void PlayThrough()
+        {
+            var d = Dream;
+            if (!Section("autoplay", "Play through" + (_play ? "  ·  on" : ""))) return;
+
+            bool on = GUILayout.Toggle(_play, "Play through", "Button");
+            if (on != _play)
+            {
+                _play = on;
+                if (on) _auto.Start(); else _auto.Stop();
+            }
+
+            var sides = new List<RevelationDef>();
+            foreach (var r in d.revelations)
+                if (r.Choice) sides.Add(r);
+            if (sides.Count > 0)
+            {
+                string key = DreamAutoplay.ForkKey;
+                int at = sides.FindIndex(r => r.k == key);
+                if (at < 0) at = sides.FindIndex(r => r.k == DreamAutoplay.DefaultFork);
+                if (at < 0) at = 0;
+                var names = new string[sides.Count];
+                for (int i = 0; i < sides.Count; i++) names[i] = sides[i].n;
+                int pick = EditorGUILayout.Popup("At the fork", at, names);
+                if (pick != at) DreamAutoplay.ForkKey = sides[pick].k;
+            }
+
+            EditorGUILayout.LabelField(_play || _auto.Finished ? _auto.Status : "Off");
+        }
+
         static readonly float[] Speeds = { 1f, 5f, 10f, 25f };
 
         /// <summary>Focus work, the dive and a battle's march at 1x, 5x, 10x or 25x. The second
@@ -520,7 +586,7 @@ namespace WhatLiesInTheDepths.EditorTools
         /// words carry a count and the count moves.</summary>
         bool Section(string key, string title)
         {
-            if (!_open.TryGetValue(key, out bool open)) open = key == "veil";
+            if (!_open.TryGetValue(key, out bool open)) open = key == "veil" || key == "autoplay";
             bool now = EditorGUILayout.Foldout(open, title, true, EditorStyles.foldoutHeader);
             _open[key] = now;
             if (now) EditorGUILayout.Space(2f);

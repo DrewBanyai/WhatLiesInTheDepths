@@ -380,6 +380,29 @@ namespace WhatLiesInTheDepths.UI
 
         // ---- battle ------------------------------------------------------------
 
+        /// <summary>A march is on the road. The roll was already taken; these seconds are only the walking.</summary>
+        public bool Marching => _battle != null;
+
+        /// <summary>Gives battle at the next place, the same press as the button.
+        /// The march is this view's own clock, so a sleeping destination is opened
+        /// first; otherwise the roll would be taken and never resolve.
+        /// False when a march is already out, the place is shut, or there is no chance.</summary>
+        public bool TryGiveBattle()
+        {
+            if (_battle != null) return false;
+            var place = Next();
+            if (place == null || GameState.I == null || !GameState.I.Open(place)) return false;
+            if (Odds.Chance(Army(), place.en) <= 0) return false;
+            if (!isActiveAndEnabled)
+            {
+                if (Router.I == null) return false;
+                Router.I.Open(Destination.Assault);
+            }
+            if (!isActiveAndEnabled) return false;
+            Fight(place);
+            return _battle != null;
+        }
+
         void Fight(RoadLocation place)
         {
             if (_battle != null || place == null || place.won || place != Next()) return;
