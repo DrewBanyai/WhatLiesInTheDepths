@@ -115,8 +115,8 @@ namespace WhatLiesInTheDepths.EditorTools
             // A purchase still leaves the Oneiri seated: the spread is not the action for the tick.
             if (TryPart(d)) { Spread(d, aim); return; }
             // A revelation that can be paid for comes before a dwelling or the road.
-            // A full purse poured into a repeatable vision comes next: the resource cannot
-            // rise any further until something spends it.
+            // A full purse poured into a repeatable vision comes next, when that purse is
+            // the veil's primary reward and it cannot rise any further.
             // A one-off vision is after that, when its offer can be paid.
             // A construct that can be paid for comes before a battle or a muster.
             if (TryAnyRevelation(d)) { Spread(d, aim); return; }
@@ -214,8 +214,8 @@ namespace WhatLiesInTheDepths.EditorTools
             return Channel(d, open, sel);
         }
 
-        /// <summary>Pours a repeatable vision when its offer is a resource already at its ceiling.
-        /// The purse cannot hold any more, so the pour is what lets that resource move again.
+        /// <summary>Pours a repeatable vision when its offer is the veil's primary yield, and that yield is already full.
+        /// The dive stops while its first reward is at the ceiling, so the pour is what lets the descent move again.
         /// It comes before a one-off vision or a building, and it lets go once the resource is no longer full.</summary>
         bool TryCappedVision(Dream d, Aim aim)
         {
@@ -238,7 +238,7 @@ namespace WhatLiesInTheDepths.EditorTools
                 if (!v.rep || !v.a || v.of == null || v.of.Count == 0) continue;
                 if (aim != null && aim.Visions.Contains(v)) continue;
                 int cur = Mathf.Clamp(v.sel, 0, v.of.Count - 1);
-                if (AtCap(d, v.of[cur].r)) continue;
+                if (v.of[cur].r == VeilPrimary(d) && AtCap(d, v.of[cur].r)) continue;
                 v.a = false;
                 changed = true;
             }
@@ -268,17 +268,27 @@ namespace WhatLiesInTheDepths.EditorTools
 
         static int CappedOffer(Dream d, VisionDef v)
         {
+            string primary = VeilPrimary(d);
+            if (primary == null) return -1;
             int best = -1;
             double gain = -1;
             for (int i = 0; i < v.of.Count; i++)
             {
                 var o = v.of[i];
-                if (!AtCap(d, o.r) || d.Held(o.r) < v.OfferCost(o)) continue;
+                if (o.r != primary || !AtCap(d, o.r) || d.Held(o.r) < v.OfferCost(o)) continue;
                 if (o.g <= gain) continue;
                 gain = o.g;
                 best = i;
             }
             return best;
+        }
+
+        /// <summary>The first thing the current dive brings up. A full primary is what stops the descent.</summary>
+        static string VeilPrimary(Dream d)
+        {
+            var dive = d.Dive;
+            if (dive?.bring == null || dive.bring.Count == 0) return null;
+            return dive.bring[0].k;
         }
 
         static bool AtCap(Dream d, string k)
