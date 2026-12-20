@@ -272,6 +272,7 @@ namespace WhatLiesInTheDepths.Data
             r.withdraws = L("fear");
             r.grants = L("ending:good");
             r = Rev(s, "carried", "mirror", C("lucidity", 60, "chorus", 40, "ward", 30), true, 388f, 172.5f, null, L("parted>=96"));
+            r = Rev(s, "seeps", "glass", C("ember", 20, "echo", 40), false, 306f, 310.0f, Fx_(E(Fx.Rate, "silt", 2)), L("parted>=39"));
         }
 
         static VisionDef Vision(Dream s, string k, bool great, bool rep, float deg, List<Offer> of,

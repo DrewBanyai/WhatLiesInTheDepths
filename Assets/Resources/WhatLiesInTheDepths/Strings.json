@@ -1784,6 +1784,12 @@
     "ach.most10.req": "Built ten kinds of construct to their limits.",
     "ach.mostall.name": "Nothing More Will Fit",
     "ach.mostall.hint": "Build everything the Mind Palace can hold.",
-    "ach.mostall.req": "Built every construct to its limit."
+    "ach.mostall.req": "Built every construct to its limit.",
+    "rev.seeps.name": "It Seeps Up",
+    "rev.seeps.kind": "changes generation",
+    "rev.seeps.text": "The house has a floor, and under it the silt is still moving. It comes up through the boards whether or not you go down.",
+    "rev.seeps.fx": [
+      "<b>+2</b> Silt /s"
+    ]
   }
 }

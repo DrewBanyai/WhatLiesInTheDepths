@@ -441,6 +441,12 @@ REVELATIONS = [
     dict(k="carried", g="mirror", great=True, cost=[("lucidity", 60), ("chorus", 40), ("ward", 30)], requires=[L(97)],
          n="What I Carried Down", kind="a greater realization · changes a focus",
          text="Nothing comes up from here any more. It does not need to. Every fathom I ever sank is still in me, and if I sit still I can find it again."),
+    # Listed last so every earlier sigil keeps its place. Veil 40 is the first dive that
+    # spends Dread, and by then the purse that can still be filled is Ember and Echo.
+    dict(k="seeps", g="glass", cost=[("ember", 20), ("echo", 40)], requires=[L(40)],
+         fx=[rate("silt", 2)],
+         n="It Seeps Up", kind="changes generation",
+         text="The house has a floor, and under it the silt is still moving. It comes up through the boards whether or not you go down."),
 ]
 
 # ---- Visions: k, great, rep, shown when, offers (res, n, percent), effects, name, text
