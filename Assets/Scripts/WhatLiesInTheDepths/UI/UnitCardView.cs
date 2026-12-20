@@ -119,6 +119,13 @@ namespace WhatLiesInTheDepths.UI
             if (power != null) power.text = Strings.T("ui.unit.power", "<b>+" + Fmt.Count(_u.p) + "</b>");
 
             var cost = Escalated();
+            // The next soldier costs more than its resource can ever hold. The price and
+            // Muster go, the same way a construct's price goes once it is past its limit.
+            bool past = s.Dream.PastReach(cost);
+            if (costs != null && costs.gameObject.activeSelf == past) costs.gameObject.SetActive(!past);
+            if (muster != null && muster.gameObject.activeSelf == past) muster.gameObject.SetActive(!past);
+            if (past) return;
+
             for (int i = 0; i < _pills.Count && i < cost.Count; i++)
             {
                 var a = cost[i];

@@ -189,6 +189,111 @@ namespace WhatLiesInTheDepths.Data
 
         public bool Short(string k, double n) => ledger.Short(k, n);
         public bool AboveCeiling(string k, double n) => ledger.AboveCeiling(k, n);
+
+        /// <summary>
+        /// The most this resource can ever hold.
+        /// Every cap a construct can stand, a card can grant or a place can win is counted,
+        /// on the highest base ceiling an upgrade can give it.
+        /// A repeatable that raises the ceiling itself has no maximum.
+        /// </summary>
+        public double Reach(string k)
+        {
+            if (string.IsNullOrEmpty(k)) return 0;
+            if (_reachAt != Version)
+            {
+                _reach.Clear();
+                _reachAt = Version;
+            }
+            if (!_reach.TryGetValue(k, out double reach))
+            {
+                reach = ComputeReach(k);
+                _reach[k] = reach;
+            }
+            // Never below the ceiling the purse has now, so a price that can be paid today
+            // is not treated as one that can never be paid.
+            double now = Ceiling(k);
+            return now > reach ? now : reach;
+        }
+
+        /// <summary>
+        /// True when <paramref name="n"/> is more than <see cref="Reach"/>.
+        /// No ceiling left to build will cover it, so the price can never be paid.
+        /// </summary>
+        public bool PastReach(string k, double n)
+        {
+            if (n <= 0) return false;
+            double m = Reach(k);
+            return m > 0 && m < double.PositiveInfinity && n > m;
+        }
+
+        /// <summary>True when any part of a bill is past the most that resource can hold.</summary>
+        public bool PastReach(IEnumerable<Amount> cost)
+        {
+            if (cost == null) return false;
+            foreach (var a in cost)
+                if (PastReach(a.k, a.n)) return true;
+            return false;
+        }
+
+        double ComputeReach(string k)
+        {
+            double b = 0;
+            if (!_baseCeiling.TryGetValue(k, out b))
+            {
+                var res = Find(k);
+                if (res != null) b = res.m;
+            }
+            foreach (var up in upgrades)
+                if (up != null && up.target == UpgradeTarget.Resource && up.of == k && up.ceiling > b)
+                    b = up.ceiling;
+
+            double cap = 0, pct = 0;
+            foreach (var c in constructs)
+            {
+                if (c == null) continue;
+                if (!c.once && c.most <= 0 && RaisesCeiling(c.effects, k))
+                    return double.PositiveInfinity;
+                AddCaps(c.effects, k, c.once ? 1 : c.most, ref cap, ref pct);
+            }
+            foreach (var r in revelations) AddCaps(r?.effects, k, 1, ref cap, ref pct);
+            foreach (var v in visions) if (VisionCaps(v, k, ref cap, ref pct)) return double.PositiveInfinity;
+            foreach (var v in visionsDone)
+                if (!visions.Contains(v) && VisionCaps(v, k, ref cap, ref pct)) return double.PositiveInfinity;
+            foreach (var l in road) AddCaps(l?.effects, k, 1, ref cap, ref pct);
+
+            if (b <= 0 && cap <= 0) return 0;
+            return Math.Floor((b + cap) * (1.0 + pct));
+        }
+
+        /// <summary>Counts one vision's caps. A repeatable that raises this ceiling has no end, and returns true.</summary>
+        static bool VisionCaps(VisionDef v, string k, ref double cap, ref double pct)
+        {
+            if (v == null) return false;
+            if (v.rep && RaisesCeiling(v.effects, k)) return true;
+            AddCaps(v.effects, k, 1, ref cap, ref pct);
+            return false;
+        }
+
+        static bool RaisesCeiling(List<Effect> effects, string k)
+        {
+            if (effects == null) return false;
+            foreach (var e in effects)
+                if (e != null && e.of == k && e.n > 0 && (e.kind == Fx.Cap || e.kind == Fx.CapPct))
+                    return true;
+            return false;
+        }
+
+        static void AddCaps(List<Effect> effects, string k, double times, ref double cap, ref double pct)
+        {
+            if (effects == null || times <= 0) return;
+            foreach (var e in effects)
+            {
+                if (e == null || e.of != k || e.n <= 0) continue;
+                if (e.kind == Fx.Cap) cap += e.n * times;
+                else if (e.kind == Fx.CapPct) pct += e.n * times;
+            }
+        }
+
         public Refusal Judge(IEnumerable<Amount> cost) => ledger.Judge(cost);
         public string ReasonLine(IEnumerable<Amount> cost) => ledger.ReasonLine(cost);
         public bool Spend(IEnumerable<Amount> cost) => ledger.Spend(cost);
@@ -573,6 +678,8 @@ namespace WhatLiesInTheDepths.Data
         readonly Dictionary<string, double> _sums = new Dictionary<string, double>();
         readonly Dictionary<string, double> _baseCeiling = new Dictionary<string, double>();
         readonly Dictionary<string, double> _basePassive = new Dictionary<string, double>();
+        readonly Dictionary<string, double> _reach = new Dictionary<string, double>();
+        int _reachAt = -1;
         int _exodusAt = -1;
 
         /// <summary>Every place's discount multiplied together, and every Muster effect, as one
@@ -1217,6 +1324,9 @@ namespace WhatLiesInTheDepths.Data
                 if (!v.a || v.of == null || v.of.Count == 0) continue;
 
                 var offer = v.of[Mathf.Clamp(v.sel, 0, v.of.Count - 1)];
+                // A repeatable whose selected price has passed the last ceiling stops.
+                // Another offer may still be payable; this one never will be.
+                if (v.rep && PastReach(offer.r, v.OfferCost(offer))) { v.a = false; continue; }
                 if (Held(offer.r) < v.OfferCost(offer)) continue;
                 _channelled.Add(v);
             }

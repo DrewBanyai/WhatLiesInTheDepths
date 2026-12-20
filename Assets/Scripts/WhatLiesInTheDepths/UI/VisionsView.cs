@@ -474,12 +474,48 @@ namespace WhatLiesInTheDepths.UI
             }
 
             // --- right: the offers, the pour, the channel
-            if (rightCaption != null) rightCaption.text = full ? "FINISHED" : "POUR";
+            // A repeatable offer whose price has passed the last ceiling that resource can
+            // reach is no longer a price. The row goes. When every offer has, so do Pour
+            // and the channel: there is nothing left to buy.
+            bool repeatable = d.rep;
+            bool anyLive = false;
+            if (d.of != null)
+                foreach (var o in d.of)
+                    if (!repeatable || !s.Dream.PastReach(o.r, d.OfferCost(o))) anyLive = true;
+            bool showBuy = !repeatable || anyLive;
+            if (repeatable && !showBuy && d.a) d.a = false;
+            // The selected offer's price is gone. Stop pouring it, and rest on one that
+            // can still be paid, so Pour is not left pointing at a row that is no longer there.
+            if (repeatable && d.of != null && d.of.Count > 0)
+            {
+                int sel = Mathf.Clamp(d.sel, 0, d.of.Count - 1);
+                if (s.Dream.PastReach(d.of[sel].r, d.OfferCost(d.of[sel])))
+                {
+                    d.a = false;
+                    for (int i = 0; i < d.of.Count; i++)
+                        if (!s.Dream.PastReach(d.of[i].r, d.OfferCost(d.of[i]))) { d.sel = i; break; }
+                }
+            }
+
+            if (rightCaption != null)
+            {
+                if (rightCaption.gameObject.activeSelf != showBuy) rightCaption.gameObject.SetActive(showBuy);
+                if (showBuy) rightCaption.text = full ? "FINISHED" : "POUR";
+            }
             for (int i = 0; i < _offerRows.Count && i < d.of.Count; i++) PaintOffer(_offerRows[i], d, i);
 
-            var offer = d.of.Count > 0 ? d.of[Mathf.Clamp(d.sel, 0, d.of.Count - 1)] : null;
+            if (pour != null && pour.gameObject.activeSelf != showBuy) pour.gameObject.SetActive(showBuy);
+            if (channel != null)
+            {
+                var row = channel.transform.parent;
+                if (row != null && row.gameObject.activeSelf != showBuy) row.gameObject.SetActive(showBuy);
+            }
+            if (channelHint != null && channelHint.gameObject.activeSelf != showBuy)
+                channelHint.gameObject.SetActive(showBuy);
+
+            var offer = d.of != null && d.of.Count > 0 ? d.of[Mathf.Clamp(d.sel, 0, d.of.Count - 1)] : null;
             double cost = offer == null ? 0 : d.OfferCost(offer);
-            bool payable = offer != null && s.Held(offer.r) >= cost && !full;
+            bool payable = showBuy && offer != null && s.Held(offer.r) >= cost && !full;
 
             if (pour != null) pour.SetInteractable(full ? d.rep : payable);
             if (pourLabel != null) pourLabel.text = Strings.T(full ? (d.rep ? "ui.visions.again" : "ui.visions.complete") : "ui.visions.pour");
@@ -587,6 +623,10 @@ namespace WhatLiesInTheDepths.UI
             var s = GameState.I;
             var offer = d.of[i];
             double n = d.OfferCost(offer);
+            // Past the last ceiling this resource can reach, the price is gone.
+            bool past = d.rep && s.Dream.PastReach(offer.r, n);
+            if (row.activeSelf == past) row.SetActive(!past);
+            if (past) return;
             bool on = d.sel == i, ok = s.Held(offer.r) >= n;
             var res = s.Find(offer.r);
 

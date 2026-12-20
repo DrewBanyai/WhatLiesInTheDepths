@@ -398,6 +398,7 @@ namespace WhatLiesInTheDepths.EditorTools
             {
                 if (v.of == null || v.of.Count == 0 || !d.visions.Contains(v)) continue;
                 int sel = PickOffer(d, v, aim.Stock);
+                if (sel < 0) continue;
                 if (v.a && v.sel == sel) continue;
                 v.sel = sel;
                 v.a = true;
@@ -811,10 +812,11 @@ namespace WhatLiesInTheDepths.EditorTools
                 return;
             }
             if (!d.visions.Contains(v)) { Block(aim, v.n); return; }
+            int sel = v.of == null || v.of.Count == 0 ? 0 : PickOffer(d, v, aim.Stock);
+            if (sel < 0) { Block(aim, v.n); return; }
             aim.AddVision(v);
             Name(aim, v.n);
             if (v.of == null || v.of.Count == 0) return;
-            int sel = PickOffer(d, v, aim.Stock);
             var offer = v.of[Mathf.Clamp(sel, 0, v.of.Count - 1)];
             double cost = v.OfferCost(offer);
             if (d.AboveCeiling(offer.r, cost)) WantCap(d, offer.r, aim, depth + 1, seen);
@@ -1425,7 +1427,10 @@ namespace WhatLiesInTheDepths.EditorTools
         {
             if (cost == null) return true;
             foreach (var a in cost)
+            {
+                if (d.PastReach(a.k, a.n)) return false;
                 if (d.AboveCeiling(a.k, a.n) && !CanRaise(d, a.k)) return false;
+            }
             return true;
         }
 
@@ -1490,6 +1495,7 @@ namespace WhatLiesInTheDepths.EditorTools
             for (int i = 0; i < v.of.Count; i++)
             {
                 var o = v.of[i];
+                if (v.rep && d.PastReach(o.r, v.OfferCost(o))) continue;
                 bool scarce = stock != null && stock.Contains(o.r);
                 if (!scarce && o.g > freeGain) { freeGain = o.g; free = i; }
                 if (!scarce && d.Held(o.r) >= v.OfferCost(o) && o.g > payableGain)
@@ -1500,7 +1506,7 @@ namespace WhatLiesInTheDepths.EditorTools
             }
             if (payable >= 0) return payable;
             if (free >= 0) return free;
-            return 0;
+            return v.rep ? -1 : 0;
         }
 
         static bool OfferPayable(Dream d, VisionDef v)
